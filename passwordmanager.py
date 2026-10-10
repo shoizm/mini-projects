@@ -1,7 +1,9 @@
 import sys
+from pathlib import Path
 
 passwords = {}
     
+PASSWORD = Path(__file__).parent / "passwords.txt"
 
 def createPassword():
             site = input("\nEnter a website for this password:\n")
@@ -48,6 +50,11 @@ def listPassword():
     for site, passkey in passwords.items():
         print(f"{site}: {passkey}\n")
         
+def savePassword():
+    with open(PASSWORD, "a") as f:
+        f.write(str(passwords))
+    
+
 while True:
         print("""
 \n
@@ -80,5 +87,7 @@ while True:
         elif action == 5:
             print("\nExited the program.")
             break
+        elif action == 6:
+            savePassword()
             
         
