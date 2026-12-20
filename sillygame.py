@@ -2,11 +2,15 @@ import asyncio
 import random
 import time
 
-#economy
 VALUE_SCALE = 5000
-bal = 0
-inventory = 0
-#cooldown
+bal = 7000
+
+store = {
+    "Quick-Cast Rod": 3000,
+    "Lucky Lure": 5000,
+    "Multi-Hook Rod": 7000
+}
+
 cooldown_duration = 3
 last_input = 0
 
@@ -17,40 +21,104 @@ fishes = [
     ("kindafish", 3.5),
     ("streeterfish", 5.5),
     ("netherfish", 12.3),
-    ("hajimefish", 25.5)
-    ]
+    ("hajimefish", 25.5)    
+]
+weights_by_name = dict(fishes)
+
+item_inventory = {}
+
+fish_inventory = {}
 
 def fish():
-    global bal
-    
     items, weights = zip(*fishes)
-    
+
     fish_name, fish_weight = random.choices(fishes, weights = weights, k=1)[0]
-    price = VALUE_SCALE /  fish_weight
-    bal = bal + round(price)
-    
+
     print(f"You caught a {fish_name}!")
+    fish_inventory[fish_name] = fish_inventory.get(fish_name, 0) + 1
     return
 
 def shop():
-    print("not available yet")
+    global bal
     
-def balance():    
-    print(f"Balance: {bal}")
+    print("\n", "==== SHOP ====")
+    for item, item_price in store.items():
+        print(f"{item} (${item_price})")
+        
+    item_purchase = input("\nEnter the name of the item you want to buy: ")
     
-def inventory():
-    print("test")
-    
+    if item_purchase in store:
+        item_price = store[item_purchase]
+        
+        if item_price > bal:
+            print(f"\n[ERROR] You only have ${bal}, sell for more cash!")
+            return
+        else:
+            bal = bal - item_price
+            item_inventory[item_purchase] = store[item_purchase]
+            print(f"\nYou have bought {item_purchase}. | Balance: ${bal}")
+    else:
+        print("[ERROR] Item not found.")
+
+def show_inventory():
+    for fish_name, fish_quantity in fish_inventory.items():
+        print(f"Fish: {fish_name} (x{fish_quantity})")
+    for item_name, item_price in item_inventory.items():
+        print(f"Item: {item_name}")
+
 def sell():
-    print("test")    
+    global bal
     
+    if not fish_inventory: 
+        print("\nYou haven't fished yet")
+        return
+    
+    show_inventory()
+    whichfish = input("\nType what fish to sell: ")
+    
+    if whichfish in fish_inventory:
+        try:
+            #if fish_inventory[whichfish] > 1:
+            fishquantity = int(input(f"How many {whichfish} would you like to sell?: "))
+            
+            if fishquantity <= 0:
+                print(f"[ERROR] You cannot sell less than 0 {whichfish}.")
+                return
+            
+            elif fishquantity > fish_inventory[whichfish]:
+                print(f"[ERROR] You don't have enough {whichfish}") 
+                return
+            
+        except ValueError:
+            print("[ERROR] Input a number.")
+            return
+        
+        weight = weights_by_name[whichfish]
+        payout = round(VALUE_SCALE / weight)
+        quantitypayout = payout * fishquantity
+        
+        print(f"\nYou have received ${quantitypayout} from selling {whichfish}!")
+        
+        fish_inventory[whichfish] -= fishquantity
+        bal = bal + quantitypayout
+        
+        if fish_inventory[whichfish] <= 0:
+            del fish_inventory[whichfish]
+    else:
+        print("\n[ERROR] Unknown Fish")
+
+def balance():  
+    print(f"Balance: ${bal}")    
+
 def menu():
     print("""
 ===== Fishing Quest =====
         
 1. Fish
 2. Shop
-3. Check Balance
+3. Inventory
+4. Sell
+5. Check Balance
 """)
     
 while True:
@@ -64,26 +132,28 @@ while True:
         
     
     if option == 1:
-        time.sleep(1.3)
-        fish()
-        
-        cooldown = time.time()
-        wait = cooldown - last_input
+        current_time = time.time()
+        wait = current_time - last_input
     
         if wait < cooldown_duration:
-            secs = round(cooldown_duration - wait, 1.3)
-            print(f"[COOLDOWN] Wait {secs} second.")
+            seconds = round(cooldown_duration - wait, 1)
+            print(f"\n\n[COOLDOWN] Wait {seconds} second.")
         else:
-            last_input = cooldown
+            last_input = current_time
+            time.sleep(1.5)
+            fish()
         
     elif option == 2:
         shop()
-        
-    elif option == 3:
-        balance()
     
+    elif option == 3:
+        show_inventory()
+        
     elif option == 4:
-        inventory()
+        sell()    
+        
+    elif option == 5:
+        balance()        
         
     else:
         print("[ERROR] Unknown Action, Please choose from the menu!")
