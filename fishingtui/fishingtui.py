@@ -1,9 +1,12 @@
-import asyncio
+import json
+from pathlib import Path
 import random
 import time
 
+data_folder = Path(__file__).parent / "data.json"
+
 VALUE_SCALE = 5000
-bal = 7000
+bal = 0
 
 store = {
     "Quick-Cast Rod": 3000,
@@ -28,6 +31,22 @@ weights_by_name = dict(fishes)
 item_inventory = {}
 
 fish_inventory = {}
+
+if data_folder.exists():
+    try:
+        with open(data_folder, "r") as file:
+            loaded_data = json.load(file)
+            item_inventory = loaded_data["item_inventory"]
+            fish_inventory = loaded_data["fish_inventory"]
+            bal = loaded_data["balance"]
+    except json.JSONDecodeError:
+        item_inventory = {}
+        fish_inventory = {}
+        bal = 0
+else:
+    item_inventory = {}
+    fish_inventory = {}
+    bal = 0
 
 def fish():
     items, weights = zip(*fishes)
@@ -75,11 +94,14 @@ def sell():
     
     show_inventory()
     whichfish = input("\nType what fish to sell: ")
+    fish_amount = fish_inventory[whichfish]
     
     if whichfish in fish_inventory:
         try:
-            #if fish_inventory[whichfish] > 1:
-            fishquantity = int(input(f"How many {whichfish} would you like to sell?: "))
+            if fish_amount > 1:
+                fishquantity = int(input(f"How many {whichfish} would you like to sell?: "))
+            else:
+                fishquantity = 1
             
             if fishquantity <= 0:
                 print(f"[ERROR] You cannot sell less than 0 {whichfish}.")
@@ -122,6 +144,16 @@ def menu():
 """)
     
 while True:
+    
+    save_data = {
+    "item_inventory": item_inventory,
+    "fish_inventory": fish_inventory,
+    "balance": bal
+}
+    
+    with open(data_folder, 'w') as file:
+        json.dump(save_data, file, indent=4)
+    
     menu()
     
     try:
